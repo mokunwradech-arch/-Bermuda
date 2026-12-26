@@ -5,10 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My Space</title>
   <style>
-    :root { --bg: #0f1115; --card: #171a21; --text: #e6e8ee; --muted: #9aa2b2; --accent: #7aa2f7; --onyx: #c0caf5; --danger: #f7768e; }
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --text: #e6e8ee;
+      --muted: #9aa2b2;
+      --accent: #7aa2f7;
+      --onyx: #c0caf5;
+      --danger: #f7768e;
+    }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 96px; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 96px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #262b36; padding-bottom: 16px; }
     nav a { color: var(--muted); text-decoration: none; margin-left: 14px; font-size: 14px; }
     nav a:hover { color: var(--text); }
@@ -30,37 +38,59 @@
     .panel { display: none; background: var(--card); border: 1px solid #2c3344; border-radius: 12px; padding: 16px; margin-top: 12px; }
     .panel.open { display: block; }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     input, select, textarea { width: 100%; background: #0f1218; color: var(--text); border: 1px solid #2c3344; border-radius: 8px; padding: 9px 11px; font-family: inherit; }
+    input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
     textarea { min-height: 90px; resize: vertical; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
     .modal.open { display: flex; }
     .modal img { max-width: 100%; max-height: 88vh; border-radius: 10px; }
     .hint { color: var(--muted); font-size: 13px; }
+    .status-pill { font-size: 12px; color: var(--muted); padding: 3px 8px; border: 1px solid #2b3140; border-radius: 999px; }
     .owner-only { display: none; }
     body.owner .owner-only { display: inline-flex; }
-    body.owner .panel.owner-only-panel.open { display: block; }
     .panel.owner-only-panel { display: none; }
+    body.owner .panel.owner-only-panel.open { display: block; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <strong>My Garden</strong>
+      <div class="row" style="gap:10px;">
+        <strong>My Garden</strong>
+        <span id="sync-status" class="status-pill">กำลังซิงค์...</span>
+      </div>
       <div class="actions">
         <nav>
           <a href="#now">Now</a>
           <a href="#gallery">Gallery</a>
           <a href="#notes">Notes</a>
         </nav>
+        <button id="btn-theme" class="owner-only">ธีม</button>
         <button id="btn-export" class="owner-only">สำรองข้อมูล</button>
         <label class="btn owner-only">นำเข้า <input id="file-import" type="file" accept="application/json" hidden /></label>
         <button id="btn-owner-toggle">🔒 เจ้าของ</button>
       </div>
     </header>
 
+    <div id="panel-theme" class="panel owner-only-panel">
+      <strong>ปรับแต่งธีมเว็บ (บันทึกลงฐานข้อมูล)</strong>
+      <div class="theme-grid" style="margin-top:10px;">
+        <div class="field"><label>พื้นหลัง</label><input id="t-bg" type="color" /></div>
+        <div class="field"><label>การ์ด</label><input id="t-card" type="color" /></div>
+        <div class="field"><label>ตัวอักษร</label><input id="t-text" type="color" /></div>
+        <div class="field"><label>Accent</label><input id="t-accent" type="color" /></div>
+        <div class="field"><label>Onyx</label><input id="t-onyx" type="color" /></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="save-theme">บันทึกธีม</button>
+        <button id="reset-theme">รีเซ็ตธีม</button>
+      </div>
+    </div>
+
     <section id="now">
       <h1>พื้นที่เก็บงานและความคิด</h1>
-      <p id="now-text" class="hint">กำลังอิน: เขียนโค้ดเว็บเอง, วาดรูป, ซ้อมกีตาร์, อ่านเรื่องที่สนใจ</p>
+      <p id="now-text" class="hint"></p>
       <button id="btn-edit-now" class="owner-only">แก้สถานะ Now</button>
       <div id="panel-now" class="panel owner-only-panel">
         <div class="field">
@@ -83,14 +113,14 @@
       <div id="panel-art-cat" class="panel owner-only-panel">
         <div class="field">
           <label>ชื่อหมวดหมู่ Gallery ใหม่</label>
-          <input id="new-art-cat" type="text" placeholder="เช่น JoJo, Guitar, Oil" />
+          <input id="new-art-cat" type="text" placeholder="เช่น JoJo, Guitar" />
         </div>
         <button class="primary" id="save-art-cat">เพิ่มหมวดหมู่</button>
       </div>
 
       <div id="panel-art" class="panel owner-only-panel">
         <div class="field">
-          <label>เลือกรูป (แนะนำขนาดไม่ใหญ่มาก)</label>
+          <label>เลือกรูป (ระบบจะย่อขนาดให้อัตโนมัติ)</label>
           <input id="art-file" type="file" accept="image/*" />
         </div>
         <div class="field">
@@ -127,13 +157,17 @@
 
       <div id="panel-note" class="panel">
         <div class="field">
+          <label>ชื่อผู้เขียน (ไม่บังคับ)</label>
+          <input id="note-author" type="text" placeholder="เช่น visitor" />
+        </div>
+        <div class="field">
           <label>หัวข้อ</label>
           <input id="note-title" type="text" placeholder="เช่น ข้อความถึงพื้นที่นี้" />
         </div>
         <div class="field">
           <label>หมวดหมู่</label>
           <select id="note-tag"></select>
-          <span id="onyx-hint" class="hint">ผู้เข้าชมสามารถเพิ่มข้อความได้เฉพาะหมวดหมู่ <strong>onyx</strong> เท่านั้น</span>
+          <span id="onyx-hint" class="hint">ผู้เข้าชมสามารถเพิ่มข้อความได้เฉพาะหมวดหมู่ <strong>onyx</strong> และทุกคนจะเห็นร่วมกัน</span>
         </div>
         <div class="field">
           <label>เนื้อหา</label>
@@ -151,42 +185,71 @@
     <img id="lightbox-img" alt="" />
   </div>
 
-  <script>
-    const KEY = "my_garden_v2";
-    const OWNER_PIN = "1234"; // เปลี่ยนรหัสผ่านเจ้าของตรงนี้
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    const defaultData = {
+    const SUPABASE_URL = "https://lzthkdqlblmougvvvhsgz.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_wOLTsk0ZAxBRBCVaIAM-6w_2U6ZAH5J";
+    const OWNER_PIN = "1234"; // เปลี่ยนรหัสผ่านเจ้าของตรงนี้
+    const CACHE_KEY = "my_garden_cache_v1";
+
+    const defaultTheme = {
+      bg: "#0f1115",
+      card: "#171a21",
+      text: "#e6e8ee",
+      accent: "#7aa2f7",
+      onyx: "#c0caf5"
+    };
+
+    const defaultState = {
       now: "กำลังอิน: เขียนโค้ดเว็บเอง, วาดรูป, ซ้อมกีตาร์, อ่านเรื่องที่สนใจ",
+      theme: { ...defaultTheme },
       artCats: ["Art", "Music", "Sketch"],
       noteCats: ["thought", "review", "typology", "onyx"],
-      arts: [
-        { id: "a1", title: "ชิ้นงานตัวอย่าง", tag: "Art", img: "", desc: "เจ้าของกด + ลงรูปใหม่ เพื่ออัปรูปจริงจากเครื่อง" }
-      ],
-      notes: [
-        { id: "n1", title: "บันทึกแรก", tag: "thought", body: "ยินดีต้อนรับสู่พื้นที่นี้ อ่านได้ทุกหมวดหมู่ครับ" },
-        { id: "n2", title: "เปิดพื้นที่ onyx", tag: "onyx", body: "หมวดนี้เปิดให้ทุกคนกด + แชร์ใน onyx ได้เลย" }
+      arts: [],
+      ownerNotes: [
+        { id: "n1", title: "บันทึกแรก", tag: "thought", author: "owner", body: "ยินดีต้อนรับสู่พื้นที่นี้ อ่านได้ทุกหมวดหมู่ครับ" }
       ]
     };
 
-    function load() {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function loadCache() {
       try {
-        const d = JSON.parse(localStorage.getItem(KEY));
-        if (!d) return structuredClone(defaultData);
-        if (!Array.isArray(d.artCats)) d.artCats = [...defaultData.artCats];
-        if (!Array.isArray(d.noteCats)) d.noteCats = [...defaultData.noteCats];
-        if (!d.noteCats.includes("onyx")) d.noteCats.push("onyx");
-        return d;
+        const raw = JSON.parse(localStorage.getItem(CACHE_KEY));
+        return raw ? { ...structuredClone(defaultState), ...raw, theme: { ...defaultTheme, ...(raw.theme || {}) } } : structuredClone(defaultState);
       } catch {
-        return structuredClone(defaultData);
+        return structuredClone(defaultState);
       }
     }
 
-    let state = load();
+    let state = loadCache();
+    let onyxNotes = [];
     let isOwner = sessionStorage.getItem("garden_owner") === "1";
     let currentArtFilter = "all";
     let currentNoteFilter = "all";
 
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    const statusEl = document.getElementById("sync-status");
+    const setStatus = txt => { statusEl.textContent = txt; };
+
+    function saveCache() {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function applyTheme(t = state.theme) {
+      const root = document.documentElement.style;
+      root.setProperty("--bg", t.bg || defaultTheme.bg);
+      root.setProperty("--card", t.card || defaultTheme.card);
+      root.setProperty("--text", t.text || defaultTheme.text);
+      root.setProperty("--accent", t.accent || defaultTheme.accent);
+      root.setProperty("--onyx", t.onyx || defaultTheme.onyx);
+
+      document.getElementById("t-bg").value = t.bg || defaultTheme.bg;
+      document.getElementById("t-card").value = t.card || defaultTheme.card;
+      document.getElementById("t-text").value = t.text || defaultTheme.text;
+      document.getElementById("t-accent").value = t.accent || defaultTheme.accent;
+      document.getElementById("t-onyx").value = t.onyx || defaultTheme.onyx;
+    }
 
     function applyOwnerUI() {
       document.body.classList.toggle("owner", isOwner);
@@ -200,31 +263,22 @@
     }
 
     function renderCategoryControls() {
-      // Art select & filters
       const artSelect = document.getElementById("art-tag");
-      artSelect.innerHTML = state.artCats.map(c => `<option value="${c}">${c}</option>`).join("");
+      artSelect.innerHTML = state.artCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
 
-      const artFilters = document.getElementById("art-filters");
-      artFilters.innerHTML = [`all`, ...state.artCats].map(c => {
-        const label = c === "all" ? "ทั้งหมด" : c;
-        return `<button class="${currentArtFilter === c ? "active" : ""}" onclick="setArtFilter('${c}')">${label}</button>`;
-      }).join("");
+      document.getElementById("art-filters").innerHTML = ["all", ...state.artCats].map(c =>
+        `<button class="${currentArtFilter === c ? "active" : ""}" data-art-filter="${esc(c)}">${c === "all" ? "ทั้งหมด" : esc(c)}</button>`
+      ).join("");
 
-      // Note select & filters
       const noteSelect = document.getElementById("note-tag");
-      const allowedNoteCats = isOwner ? state.noteCats : ["onyx"];
-      noteSelect.innerHTML = allowedNoteCats.map(c => `<option value="${c}">${c}</option>`).join("");
+      const allowed = isOwner ? state.noteCats : ["onyx"];
+      noteSelect.innerHTML = allowed.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
       noteSelect.disabled = !isOwner;
 
-      const noteFilters = document.getElementById("note-filters");
-      noteFilters.innerHTML = [`all`, ...state.noteCats].map(c => {
-        const label = c === "all" ? "ทั้งหมด" : c;
-        return `<button class="${currentNoteFilter === c ? "active" : ""}" onclick="setNoteFilter('${c}')">${label}</button>`;
-      }).join("");
+      document.getElementById("note-filters").innerHTML = ["all", ...state.noteCats].map(c =>
+        `<button class="${currentNoteFilter === c ? "active" : ""}" data-note-filter="${esc(c)}">${c === "all" ? "ทั้งหมด" : esc(c)}</button>`
+      ).join("");
     }
-
-    window.setArtFilter = c => { currentArtFilter = c; renderCategoryControls(); renderGallery(); };
-    window.setNoteFilter = c => { currentNoteFilter = c; renderCategoryControls(); renderNotes(); };
 
     function renderNow() {
       document.getElementById("now-text").textContent = state.now;
@@ -236,42 +290,154 @@
       const items = state.arts.filter(a => currentArtFilter === "all" || a.tag === currentArtFilter);
       grid.innerHTML = items.length ? items.map(a => `
         <div class="card">
-          ${a.img ? `<img src="${a.img}" alt="${a.title}" onclick="openLight('${a.img}')">` : `<div class="hint">${a.desc || "ไม่มีรูป"}</div>`}
-          <span class="tag">${a.tag}</span>
-          <strong>${a.title}</strong>
-          ${isOwner ? `<button class="danger" onclick="delArt('${a.id}')">ลบ</button>` : ""}
+          ${a.img ? `<img src="${a.img}" alt="${esc(a.title)}" data-light="${a.img}">` : `<div class="hint">ไม่มีรูป</div>`}
+          <span class="tag">${esc(a.tag)}</span>
+          <strong>${esc(a.title)}</strong>
+          ${isOwner ? `<button class="danger" data-del-art="${a.id}">ลบ</button>` : ""}
         </div>
       `).join("") : `<p class="hint">ยังไม่มีผลงานในหมวดนี้</p>`;
     }
 
     function renderNotes() {
+      const merged = [
+        ...onyxNotes.map(n => ({ ...n, tag: "onyx", isOnyxRow: true })),
+        ...state.ownerNotes.filter(n => n.tag !== "onyx")
+      ];
+      const items = merged.filter(n => currentNoteFilter === "all" || n.tag === currentNoteFilter);
       const list = document.getElementById("note-list");
-      const items = state.notes.filter(n => currentNoteFilter === "all" || n.tag === currentNoteFilter);
       list.innerHTML = items.length ? items.map(n => `
         <article class="note ${n.tag === "onyx" ? "onyx-note" : ""}">
           <div class="row">
-            <span class="tag ${n.tag === "onyx" ? "onyx" : ""}">${n.tag}</span>
-            ${isOwner ? `<button class="danger" onclick="delNote('${n.id}')">ลบ</button>` : ""}
+            <div class="actions">
+              <span class="tag ${n.tag === "onyx" ? "onyx" : ""}">${esc(n.tag)}</span>
+              <span class="hint">${esc(n.author || "visitor")}</span>
+            </div>
+            ${isOwner && !n.isOnyxRow ? `<button class="danger" data-del-note="${n.id}">ลบ</button>` : ""}
           </div>
-          <h3 style="margin:6px 0 4px;">${n.title}</h3>
-          <p style="margin:0;">${n.body.replaceAll("\n", "<br>")}</p>
+          <h3 style="margin:6px 0 4px;">${esc(n.title)}</h3>
+          <p style="margin:0;">${esc(n.body).replaceAll("\n", "<br>")}</p>
         </article>
       `).join("") : `<p class="hint">ยังไม่มีโน้ตในหมวดนี้</p>`;
     }
 
-    window.openLight = src => {
-      document.getElementById("lightbox-img").src = src;
-      document.getElementById("lightbox").classList.add("open");
+    function esc(s = "") {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function syncFromSupabase() {
+      try {
+        setStatus("กำลังซิงค์...");
+        const [stateRes, onyxRes] = await Promise.all([
+          supabase.from("garden_state").select("data").eq("id", "main").maybeSingle(),
+          supabase.from("onyx_notes").select("*").order("created_at", { ascending: false }).limit(100)
+        ]);
+
+        if (stateRes.data?.data) {
+          const d = stateRes.data.data;
+          state = {
+            ...structuredClone(defaultState),
+            ...d,
+            theme: { ...defaultTheme, ...(d.theme || {}) },
+            noteCats: Array.from(new Set([...(d.noteCats || defaultState.noteCats), "onyx"]))
+          };
+          saveCache();
+        }
+        if (Array.isArray(onyxRes.data)) {
+          onyxNotes = onyxRes.data;
+        }
+        applyTheme();
+        renderNow();
+        applyOwnerUI();
+        setStatus("ซิงค์แล้ว (Supabase)");
+      } catch (err) {
+        console.error(err);
+        setStatus("โหมดแคช (ตรวจสอบ SQL/RLS)");
+        applyTheme();
+        renderNow();
+        applyOwnerUI();
+      }
+    }
+
+    async function pushGardenState() {
+      saveCache();
+      try {
+        setStatus("กำลังบันทึก...");
+        const { error } = await supabase
+          .from("garden_state")
+          .upsert({ id: "main", data: state, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        setStatus("บันทึกแล้ว (Supabase)");
+      } catch (err) {
+        console.error(err);
+        setStatus("บันทึกในเครื่อง (ยังไม่อนุญาตเขียน DB)");
+      }
+    }
+
+    function compressImage(file, maxW = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Event delegation
+    document.getElementById("art-filters").onclick = e => {
+      const c = e.target.dataset.artFilter;
+      if (!c) return;
+      currentArtFilter = c;
+      renderCategoryControls();
+      renderGallery();
     };
-    window.delArt = id => {
-      if (!isOwner) return;
-      state.arts = state.arts.filter(x => x.id !== id);
-      save(); renderGallery();
+
+    document.getElementById("note-filters").onclick = e => {
+      const c = e.target.dataset.noteFilter;
+      if (!c) return;
+      currentNoteFilter = c;
+      renderCategoryControls();
+      renderNotes();
     };
-    window.delNote = id => {
-      if (!isOwner) return;
-      state.notes = state.notes.filter(x => x.id !== id);
-      save(); renderNotes();
+
+    document.getElementById("gallery-grid").onclick = async e => {
+      const light = e.target.dataset.light;
+      if (light) {
+        document.getElementById("lightbox-img").src = light;
+        document.getElementById("lightbox").classList.add("open");
+        return;
+      }
+      const delId = e.target.dataset.delArt;
+      if (delId && isOwner) {
+        state.arts = state.arts.filter(x => x.id !== delId);
+        renderGallery();
+        await pushGardenState();
+      }
+    };
+
+    document.getElementById("note-list").onclick = async e => {
+      const delId = e.target.dataset.delNote;
+      if (delId && isOwner) {
+        state.ownerNotes = state.ownerNotes.filter(x => x.id !== delId);
+        renderNotes();
+        await pushGardenState();
+      }
     };
 
     document.getElementById("btn-owner-toggle").onclick = () => {
@@ -292,90 +458,149 @@
       }
     };
 
-    document.getElementById("btn-edit-now").onclick = () => document.getElementById("panel-now").classList.toggle("open");
-    document.getElementById("save-now").onclick = () => {
+    document.getElementById("btn-theme").onclick = () => document.getElementById("panel-theme").classList.toggle("open");
+    document.getElementById("save-theme").onclick = async () => {
       if (!isOwner) return;
-      state.now = document.getElementById("now-input").value.trim() || defaultData.now;
-      save(); renderNow(); document.getElementById("panel-now").classList.remove("open");
+      state.theme = {
+        bg: document.getElementById("t-bg").value,
+        card: document.getElementById("t-card").value,
+        text: document.getElementById("t-text").value,
+        accent: document.getElementById("t-accent").value,
+        onyx: document.getElementById("t-onyx").value
+      };
+      applyTheme();
+      await pushGardenState();
+    };
+    document.getElementById("reset-theme").onclick = async () => {
+      if (!isOwner) return;
+      state.theme = { ...defaultTheme };
+      applyTheme();
+      await pushGardenState();
+    };
+
+    document.getElementById("btn-edit-now").onclick = () => document.getElementById("panel-now").classList.toggle("open");
+    document.getElementById("save-now").onclick = async () => {
+      if (!isOwner) return;
+      state.now = document.getElementById("now-input").value.trim() || defaultState.now;
+      renderNow();
+      document.getElementById("panel-now").classList.remove("open");
+      await pushGardenState();
     };
 
     document.getElementById("btn-add-art-cat").onclick = () => document.getElementById("panel-art-cat").classList.toggle("open");
-    document.getElementById("save-art-cat").onclick = () => {
+    document.getElementById("save-art-cat").onclick = async () => {
       if (!isOwner) return;
       const val = document.getElementById("new-art-cat").value.trim();
       if (!val) return alert("พิมพ์ชื่อหมวดหมู่ก่อนครับ");
-      if (!state.artCats.includes(val)) { state.artCats.push(val); save(); }
+      if (!state.artCats.includes(val)) state.artCats.push(val);
       document.getElementById("new-art-cat").value = "";
       document.getElementById("panel-art-cat").classList.remove("open");
       renderCategoryControls();
+      await pushGardenState();
     };
 
     document.getElementById("btn-add-note-cat").onclick = () => document.getElementById("panel-note-cat").classList.toggle("open");
-    document.getElementById("save-note-cat").onclick = () => {
+    document.getElementById("save-note-cat").onclick = async () => {
       if (!isOwner) return;
       const val = document.getElementById("new-note-cat").value.trim();
       if (!val) return alert("พิมพ์ชื่อหมวดหมู่ก่อนครับ");
-      if (!state.noteCats.includes(val)) { state.noteCats.push(val); save(); }
+      if (!state.noteCats.includes(val)) state.noteCats.push(val);
       document.getElementById("new-note-cat").value = "";
       document.getElementById("panel-note-cat").classList.remove("open");
       renderCategoryControls();
+      await pushGardenState();
     };
 
     document.getElementById("btn-toggle-art").onclick = () => document.getElementById("panel-art").classList.toggle("open");
-    document.getElementById("save-art").onclick = () => {
+    document.getElementById("save-art").onclick = async () => {
       if (!isOwner) return;
       const file = document.getElementById("art-file").files[0];
       const title = document.getElementById("art-title").value.trim() || "ไม่มีชื่อ";
       const tag = document.getElementById("art-tag").value;
       if (!file) return alert("เลือกรูปก่อนครับ");
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.arts.unshift({ id: "a" + Date.now(), title, tag, img: reader.result });
-        save(); renderGallery();
-        document.getElementById("art-file").value = "";
-        document.getElementById("art-title").value = "";
-        document.getElementById("panel-art").classList.remove("open");
-      };
-      reader.readAsDataURL(file);
+      const img = await compressImage(file);
+      state.arts.unshift({ id: "a" + Date.now(), title, tag, img });
+      renderGallery();
+      document.getElementById("art-file").value = "";
+      document.getElementById("art-title").value = "";
+      document.getElementById("panel-art").classList.remove("open");
+      await pushGardenState();
     };
 
     document.getElementById("btn-toggle-note").onclick = () => document.getElementById("panel-note").classList.toggle("open");
-    document.getElementById("save-note").onclick = () => {
+    document.getElementById("save-note").onclick = async () => {
+      const author = (document.getElementById("note-author").value.trim() || (isOwner ? "owner" : "visitor"));
       const title = document.getElementById("note-title").value.trim();
       const body = document.getElementById("note-body").value.trim();
       const tag = isOwner ? document.getElementById("note-tag").value : "onyx";
       if (!title || !body) return alert("กรอกหัวข้อกับเนื้อหาก่อนครับ");
-      state.notes.unshift({ id: "n" + Date.now(), title, tag, body });
-      save(); renderNotes();
+
+      if (tag === "onyx") {
+        setStatus("กำลังส่งไป onyx...");
+        const { data, error } = await supabase
+          .from("onyx_notes")
+          .insert({ title, body, author })
+          .select()
+          .single();
+        if (error) {
+          console.error(error);
+          alert("ส่งข้อความเข้า onyx ไม่สำเร็จ ตรวจดู SQL/RLS บน Supabase อีกครั้งครับ");
+          setStatus("ส่งไม่สำเร็จ");
+          return;
+        }
+        if (data && !onyxNotes.some(x => x.id === data.id)) {
+          onyxNotes.unshift(data);
+        }
+        setStatus("ซิงค์แล้ว (Supabase)");
+      } else {
+        state.ownerNotes.unshift({ id: "n" + Date.now(), title, tag, author, body });
+        await pushGardenState();
+      }
+
+      renderNotes();
       document.getElementById("note-title").value = "";
       document.getElementById("note-body").value = "";
       document.getElementById("panel-note").classList.remove("open");
     };
 
     document.getElementById("btn-export").onclick = () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ state, onyxNotes }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "my-garden-backup.json";
       a.click();
     };
 
-    document.getElementById("file-import").onchange = e => {
+    document.getElementById("file-import").onchange = async e => {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          state = JSON.parse(reader.result);
-          save(); renderNow(); applyOwnerUI();
-          alert("นำเข้าข้อมูลเรียบร้อย");
-        } catch { alert("ไฟล์ JSON ไม่ถูกต้อง"); }
-      };
-      reader.readAsText(file);
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.state) state = { ...structuredClone(defaultState), ...parsed.state };
+        applyTheme();
+        renderNow();
+        applyOwnerUI();
+        await pushGardenState();
+        alert("นำเข้าข้อมูลเรียบร้อย");
+      } catch {
+        alert("ไฟล์ JSON ไม่ถูกต้อง");
+      }
     };
 
+    supabase
+      .channel("onyx-realtime")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "onyx_notes" }, payload => {
+        if (payload.new && !onyxNotes.some(x => x.id === payload.new.id)) {
+          onyxNotes.unshift(payload.new);
+          renderNotes();
+        }
+      })
+      .subscribe();
+
+    applyTheme();
     renderNow();
     applyOwnerUI();
+    syncFromSupabase();
   </script>
 </body>
 </html>
